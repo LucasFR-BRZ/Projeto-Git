@@ -3,91 +3,120 @@ import java.util.Scanner;
 public class StreamingMusica {
 
     static Scanner scanner = new Scanner(System.in);
-    static Usuario usuario = new Usuario(); // usuario padrao
+    static Usuario usuario = new Usuario();
 
     public static void main(String[] args) {
-        usuario.nome = "Usuario"; // nome padrao
+
+        usuario.setNome("Usuario");
 
         int opcao;
-        do {
-            menu();
-            opcao = Integer.parseInt(scanner.nextLine());
 
-            switch (opcao) {
-                case 1: cadastrarMusica(); break;
-                case 2: listarTodasMusicas(); break;
-                case 3: buscarMusica(); break;
-                case 4: criarPlaylist(); break;
-                case 5: gerenciarPlaylists(); break;
-                case 6: exibirEstatisticas(); break;
-                case 0: System.out.println("Saindo do sistema..."); break;
-                default: System.out.println("Opcao invalida!"); break;
+        do {
+            try {
+                menu();
+                opcao = Integer.parseInt(scanner.nextLine());
+
+                switch (opcao) {
+                    case 1: criarPlaylist(); break;
+                    case 2: gerenciarPlaylist(); break;
+                    case 3: listarTodasMusicas(); break;
+                    case 4: buscarMusica(); break;
+                    case 5: exibirEstatisticas(); break;
+                    case 0: System.out.println("Saindo..."); break;
+                    default: System.out.println("Opcao invalida!");
+                }
+
+            } catch (Exception e) {
+                System.out.println("Erro: " + e.getMessage());
+                opcao = -1;
             }
 
         } while (opcao != 0);
     }
 
     static void menu() {
-        System.out.println("\n== SISTEMA DE STREAMING DE MUSICA ==");
-        System.out.println("1. Cadastrar musica");
-        System.out.println("2. Listar todas as musicas");
-        System.out.println("3. Buscar musica");
-        System.out.println("4. Criar playlist");
-        System.out.println("5. Gerenciar playlists");
-        System.out.println("6. Exibir estatisticas");
+        System.out.println("\n1. Criar Playlist");
+        System.out.println("2. Gerenciar Playlist");
+        System.out.println("3. Listar TODAS as musicas");
+        System.out.println("4. Buscar musica");
+        System.out.println("5. Estatisticas");
         System.out.println("0. Sair");
-        System.out.print("Escolha uma opcao: ");
+        System.out.print("Opcao: ");
     }
 
-    // retorna primeira playlist criada (se nao tiver, avisa)
-    static Playlist playlistAtual() {
-        if (usuario.playlists.isEmpty()) {
-            System.out.println("Nenhuma playlist criada ainda!");
-            return null;
+    static void criarPlaylist() {
+        System.out.print("Nome: ");
+        String nome = scanner.nextLine();
+        usuario.criarPlaylist(nome);
+    }
+
+    static void gerenciarPlaylist() {
+        usuario.listarPlaylists();
+        System.out.print("Escolha indice: ");
+        int idx = Integer.parseInt(scanner.nextLine());
+
+        Playlist p = usuario.getPlaylist(idx);
+
+        System.out.println("1. Adicionar musica");
+        System.out.println("2. Remover musica");
+        System.out.println("3. Listar musicas");
+        int op = Integer.parseInt(scanner.nextLine());
+
+        switch (op) {
+            case 1: cadastrarMusica(p); break;
+            case 2:
+                p.listarMusicas();
+                System.out.print("Indice: ");
+                int i = Integer.parseInt(scanner.nextLine());
+                p.removerMusica(i);
+                break;
+            case 3: p.listarMusicas(); break;
         }
-        return usuario.playlists.get(0);
     }
 
-    // 1️⃣ Cadastrar musica
-    static void cadastrarMusica() {
-        if (usuario.playlists.isEmpty()) {
-            System.out.println("Crie uma playlist antes de adicionar musicas!");
-            return;
-        }
+    static void cadastrarMusica(Playlist p) {
+        System.out.print("Titulo: ");
+        String t = scanner.nextLine();
 
-        Musica m = new Musica();
+        System.out.print("Artista: ");
+        String a = scanner.nextLine();
 
-        System.out.print("Titulo: "); m.titulo = scanner.nextLine();
-        System.out.print("Artista: "); m.artista = scanner.nextLine();
-        System.out.print("Duracao (segundos): "); m.duracaoSegundos = Integer.parseInt(scanner.nextLine());
-        System.out.print("Genero: "); m.genero = scanner.nextLine();
+        System.out.print("Duracao (segundos): ");
+        int d = Integer.parseInt(scanner.nextLine());
 
-        playlistAtual().adicionarMusica(m);
-        System.out.println("Musica adicionada na playlist: " + playlistAtual().nome);
+        System.out.print("Genero: ");
+        String g = scanner.nextLine();
+
+        Musica m = new Musica(t, a, d, g);
+        p.adicionarMusica(m);
     }
 
-    // 2️⃣ Listar todas musicas
     static void listarTodasMusicas() {
-        if (usuario.playlists.isEmpty()) {
-            System.out.println("Nenhuma playlist criada!");
+        if (usuario.getPlaylists().isEmpty()) {
+            System.out.println("Nenhuma playlist!");
             return;
         }
-        for (Playlist p : usuario.playlists) {
-            System.out.println("\nPlaylist: " + p.nome);
+        for (Playlist p : usuario.getPlaylists()) {
+            System.out.println("\nPlaylist: " + p.getNome());
             p.listarMusicas();
         }
     }
 
-    // 3️⃣ Buscar musica (titulo ou artista)
     static void buscarMusica() {
-        System.out.print("Busca por titulo ou artista: ");
+        if (usuario.getPlaylists().isEmpty()) {
+            System.out.println("Nenhuma playlist!");
+            return;
+        }
+
+        System.out.print("Digite titulo ou artista: ");
         String busca = scanner.nextLine();
+
         boolean encontrou = false;
 
-        for (Playlist p : usuario.playlists) {
-            for (Musica m : p.musicas) {
+        for (Playlist p : usuario.getPlaylists()) {
+            for (Musica m : p.getMusicas()) {
                 if (m.contemTitulo(busca) || m.contemArtista(busca)) {
-                    System.out.println("Playlist: " + p.nome);
+                    System.out.println("\nPlaylist: " + p.getNome());
                     m.exibir();
                     encontrou = true;
                 }
@@ -97,75 +126,20 @@ public class StreamingMusica {
         if (!encontrou) System.out.println("Nenhuma musica encontrada!");
     }
 
-    // 4️⃣ Criar Playlist
-    static void criarPlaylist() {
-        System.out.print("Digite o nome da nova playlist: ");
-        String nome = scanner.nextLine();
-        usuario.criarPlaylist(nome);
-        System.out.println("Playlist criada: " + nome);
-    }
-
-    // 5️⃣ Gerenciar playlists
-    static void gerenciarPlaylists() {
-        if (usuario.playlists.isEmpty()) {
-            System.out.println("Nenhuma playlist criada!");
-            return;
-        }
-
-        System.out.println("Playlists disponiveis:");
-        usuario.listarPlaylists();
-        System.out.print("Escolha o indice da playlist pra gerenciar: ");
-        int idx = Integer.parseInt(scanner.nextLine());
-
-        Playlist p = usuario.getPlaylist(idx);
-        if (p == null) return;
-
-        System.out.println("1. Adicionar musica");
-        System.out.println("2. Listar musicas");
-        System.out.println("3. Remover musica");
-        System.out.print("Escolha uma opcao: ");
-        int op = Integer.parseInt(scanner.nextLine());
-
-        switch (op) {
-            case 1: 
-                Musica m = new Musica();
-                System.out.print("Titulo: "); m.titulo = scanner.nextLine();
-                System.out.print("Artista: "); m.artista = scanner.nextLine();
-                System.out.print("Duracao (segundos): "); m.duracaoSegundos = Integer.parseInt(scanner.nextLine());
-                System.out.print("Genero: "); m.genero = scanner.nextLine();
-                p.adicionarMusica(m);
-                System.out.println("Musica adicionada!");
-                break;
-            case 2:
-                p.listarMusicas();
-                break;
-            case 3:
-                p.listarMusicas();
-                System.out.print("Escolha indice pra remover: ");
-                int i = Integer.parseInt(scanner.nextLine());
-                p.removerMusica(i);
-                System.out.println("Musica removida!");
-                break;
-            default:
-                System.out.println("Opcao invalida!");
-        }
-    }
-
-    // 6️⃣ Exibir estatisticas
     static void exibirEstatisticas() {
-        if (usuario.playlists.isEmpty()) {
-            System.out.println("Nenhuma playlist criada!");
+        if (usuario.getPlaylists().isEmpty()) {
+            System.out.println("Nenhuma playlist!");
             return;
         }
 
-        for (Playlist p : usuario.playlists) {
+        for (Playlist p : usuario.getPlaylists()) {
             int total = p.getDuracaoTotal();
             int qtd = p.getQuantidadeMusicas();
             int min = total / 60;
             int seg = total % 60;
 
-            System.out.println("\nPlaylist: " + p.nome);
-            System.out.println("Qtd de musicas: " + qtd);
+            System.out.println("\nPlaylist: " + p.getNome());
+            System.out.println("Quantidade: " + qtd);
             System.out.println("Duracao total: " + String.format("%d:%02d", min, seg));
         }
     }
